@@ -8,6 +8,7 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const CONFIG = path.join(ROOT, "config.toml");
 export const DATA_DIR = path.join(ROOT, "data");
 export const LOG_FILE = path.join(DATA_DIR, "logs", "cc-connect.log");
+export const AGENT = path.join(ROOT, "scripts", "agent.mjs");
 export const UNPAIRED = "UNPAIRED";
 
 const isWindows = process.platform === "win32";
@@ -52,7 +53,9 @@ export function findClaude() {
 }
 
 export function renderConfig({ workDir, claudeCmd, dataDir = DATA_DIR }) {
-  const values = { __WORK_DIR__: workDir, __CLAUDE_CMD__: claudeCmd, __DATA_DIR__: dataDir };
+  const values = {
+    __WORK_DIR__: workDir, __CLAUDE_CMD__: claudeCmd, __DATA_DIR__: dataDir, __NODE__: process.execPath, __AGENT__: AGENT,
+  };
   let text = fs.readFileSync(path.join(ROOT, "config.example.toml"), "utf8");
   for (const [key, value] of Object.entries(values)) {
     if (/['\r\n]/.test(value)) fail(`路径不能包含单引号或换行：${value}`);
@@ -65,6 +68,21 @@ export function setTomlString(text, key, value) {
   const pattern = new RegExp(`^(\\s*${key}\\s*=\\s*)(?:"[^"]*"|'[^']*')`, "m");
   if (!pattern.test(text)) fail(`config.toml 中没有找到 ${key}`);
   return text.replace(pattern, (_, prefix) => prefix + JSON.stringify(value));
+}
+
+// 旧版本生成的 config.toml 直接启动 Claude，不支持控制窗口。
+export function addAgent(text) {
+  if (/^\s*cmd\s*=.*agent\.mjs/m.test(text)) return text;
+  return text.replace(/^(\s*cmd\s*=\s*\[\s*)(?=['"])/m, (prefix) => `${prefix}'${process.execPath}', '${AGENT}', `);
+}
+
+export function usesAgent(config) {
+  return (config.projects ?? []).some((project) => [project.agent?.options?.cmd].flat().some((part) => /agent\.mjs$/.test(part ?? "")));
+}
+
+// agent.mjs 用它判断谁可以控制窗口。
+export function adminEnv(config) {
+  return JSON.stringify(Object.fromEntries((config.projects ?? []).map((project) => [project.name, project.admin_from ?? ""])));
 }
 
 export function loadConfig(file = CONFIG) {

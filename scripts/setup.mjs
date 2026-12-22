@@ -4,7 +4,7 @@ import path from "node:path";
 import readline from "node:readline/promises";
 import { parseArgs } from "node:util";
 import {
-  BINARY, cleanEnv, CONFIG, DATA_DIR, fail, findClaude, findFeishu, loadConfig, renderConfig, requireBinary, ROOT,
+  addAgent, BINARY, cleanEnv, CONFIG, DATA_DIR, fail, findClaude, findFeishu, loadConfig, renderConfig, requireBinary, ROOT,
   setTomlString, UNPAIRED,
 } from "./lib.mjs";
 
@@ -20,7 +20,15 @@ const { values: args } = parseArgs({
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
 async function ensureConfig() {
-  if (fs.existsSync(CONFIG)) return;
+  if (fs.existsSync(CONFIG)) {
+    const text = fs.readFileSync(CONFIG, "utf8");
+    const updated = addAgent(text);
+    if (updated !== text) {
+      fs.writeFileSync(CONFIG, updated, { mode: 0o600 });
+      console.log("已更新 config.toml，现在可以控制电脑上的窗口。");
+    }
+    return;
+  }
   const fallback = path.dirname(ROOT);
   const answer = args["work-dir"]
     ?? await rl.question(`Claude Code 默认在哪个文件夹工作？直接回车使用 ${fallback}\n> `);

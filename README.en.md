@@ -26,6 +26,7 @@ flowchart LR
     B <-->|persistent connection| C
     subgraph PC [Your computer]
         C[cc-connect] <--> D[Claude Code] <--> E[Your code]
+        C <--> F[Claude windows already open] <--> E
     end
 ```
 
@@ -35,6 +36,7 @@ flowchart LR
 - **Scan to set up**: scan a QR code with Feishu to create the bot, then send it one message to pair.
 - **Asks before sensitive actions**: by default, Claude waits for your approval in the chat.
 - **Only listens to you**: it refuses to start until an authorized account is set.
+- **Control any window**: keep working from Feishu in any Claude Code window already open on your computer.
 - **Pick up where you left off**: switch to sessions you started in the terminal in the same directory.
 
 ## Quick start
@@ -97,6 +99,26 @@ Any message you send is a task for Claude. When it needs approval, tap a button 
 
 `/list` also shows sessions you started in the terminal in the same directory. Do not use the same session from both places at once.
 
+### Control windows already open on your computer
+
+Send `窗口` ("window") or `/win` in Feishu to list every open Claude Code window, in any directory. Replies are in Chinese.
+
+| Send | What it does |
+|---|---|
+| `/win` | List windows and their status |
+| `/win 2` | Control window 2; your messages now go to it |
+| `/win screen` | Show what is on the window's screen |
+| `/win key down enter` | Press keys, for menus |
+| `/win stop` | Interrupt what the window is doing |
+| `/win exit` | Go back to the bot's own session; the window keeps running |
+
+- When a window needs approval, you get its screen. Reply with an option number, `allow`, or `deny`.
+- Tasks longer than 30 seconds are sent to you when they finish. While you control a window, tasks started at the computer are reported too.
+- `/new` and `/switch` do not affect the window you control; send `/win exit` first. Scheduled tasks that fire meanwhile also go to the window.
+- Only Claude Code in a Windows terminal is supported, not IDE extension panels. Windows running as administrator cannot be controlled.
+- With `/win`, cc-connect first says that it is forwarding an unknown command. This is expected; `窗口` avoids it.
+- Upgrading: run `npm run setup` once, then restart `npm start`.
+
 ## Scripts
 
 | Command | What it does |
@@ -117,6 +139,7 @@ Do not use `npm start` and autostart at the same time.
 
 - `npm start` refuses to run if `allow_from` is empty, set to `*`, or not yet paired.
 - Every sensitive action needs approval by default, even if `~/.claude/settings.json` sets `bypassPermissions`. Actions already allowed by `permissions.allow` in that file still run without asking.
+- A window you control keeps its own permission mode. If it runs in `bypassPermissions`, tasks sent from Feishu do not ask for approval either. Only users in `admin_from` can control windows.
 - `/shell` and `/mode yolo` bypass per-action approval. Use them with care.
 - `config.toml` contains your app secret. Git ignores it; do not share it.
 - Your tasks and Claude's replies pass through Feishu's servers.
@@ -125,7 +148,7 @@ Do not use `npm start` and autostart at the same time.
 
 There are examples for DingTalk, WeCom, and Telegram at the end of [`config.example.toml`](config.example.toml). Copy one into `config.toml` and fill it in. `allow_from` is required.
 
-If you are not using Feishu at all, delete the Feishu section and either set `admin_from` to your user ID on the other platform or remove that line. For Slack, Discord, personal WeChat, and others, see the [cc-connect docs](https://github.com/chenhg5/cc-connect/tree/v1.5.5/docs).
+If you are not using Feishu at all, delete the Feishu section and either set `admin_from` to your user ID on the other platform or remove that line (which disables window control). For Slack, Discord, personal WeChat, and others, see the [cc-connect docs](https://github.com/chenhg5/cc-connect/tree/v1.5.5/docs).
 
 ## Troubleshooting
 

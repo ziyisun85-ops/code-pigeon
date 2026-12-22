@@ -27,7 +27,8 @@ mode = "default"
 # - mode = "default" 时 cc-connect 不传权限参数，Claude 会改用 ~/.claude/settings.json 的
 #   defaultMode（可能是 bypassPermissions）。这里显式指定，保证默认需要审批；
 #   选择其他 mode 时，cc-connect 追加在后面的参数会覆盖它。
-cmd = ['__CLAUDE_CMD__', '--permission-mode', 'default']
+# - agent.mjs 负责控制电脑上已打开的窗口，其余情况原样转发给 Claude。
+cmd = ['__NODE__', '__AGENT__', '__CLAUDE_CMD__', '--permission-mode', 'default']
 
 [[projects.platforms]]
 type = "feishu"

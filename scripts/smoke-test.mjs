@@ -6,7 +6,10 @@ import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
 import path from "node:path";
-import { accessProblems, BINARY, cleanEnv, DATA_DIR, findClaude, renderConfig, requireBinary, setTomlString } from "./lib.mjs";
+import {
+  accessProblems, adminEnv, BINARY, cleanEnv, DATA_DIR, findClaude, renderConfig, requireBinary, setTomlString,
+} from "./lib.mjs";
+import { callConsole, listWindows } from "./windows.mjs";
 import { parse } from "smol-toml";
 
 requireBinary();
@@ -56,7 +59,9 @@ const configFile = path.join(dir, "config.toml");
 fs.writeFileSync(configFile, text);
 
 let log = "";
-const bridge = spawn(BINARY, ["--config", configFile], { cwd: dir, env: cleanEnv(), stdio: ["ignore", "pipe", "pipe"] });
+const bridge = spawn(BINARY, ["--config", configFile], {
+  cwd: dir, env: { ...cleanEnv(), CODE_PIGEON_ADMINS: adminEnv(parse(text)) }, stdio: ["ignore", "pipe", "pipe"],
+});
 bridge.stdout.on("data", (chunk) => (log += chunk));
 bridge.stderr.on("data", (chunk) => (log += chunk));
 
@@ -116,6 +121,15 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+const windowName = `自动测试-请勿操作-${process.pid}`;
+const findTestWindow = () => listWindows().find((window) => window.name === windowName);
+
+function openWindow() {
+  // start 的第一个带引号的参数是窗口标题，省略时会把程序路径当成标题。
+  const command = `start "${windowName}" /D "${workDir}" "${findClaude()}" --name ${windowName} --permission-mode manual`;
+  spawn("cmd.exe", ["/d", "/c", command], { env: cleanEnv(), stdio: "ignore", windowsVerbatimArguments: true, windowsHide: true });
+}
+
 let failed = false;
 try {
   await check("空白、* 和未配对的白名单会被启动检查拦下", () => {
@@ -138,6 +152,33 @@ try {
     const reply = await say(OWNER, "计算 1234+4321，只回复数字，不要使用工具");
     await waitFor("Claude 的回答", () => reply(/5555/), 180);
   });
+
+  if (process.platform === "win32") {
+    await check("能控制一个已经打开的窗口，退出后回到机器人自己的会话", async () => {
+      openWindow();
+      await waitFor("测试窗口打开", findTestWindow, 30);
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      // 新窗口可能先弹出 Claude Code 的公告或设置，Esc 只关闭它，不改设置。
+      if (findTestWindow().status === "waiting") await callConsole(findTestWindow(), "keys", { keys: ["esc"] });
+
+      let reply = await say(OWNER, "窗口");
+      const list = await waitFor("窗口列表", () => reply(new RegExp(windowName)), 30);
+      const number = list.match(new RegExp(`(\\d+)\\. \\*\\*${windowName}`))?.[1];
+      assert(number, "列表里没有测试窗口的编号");
+      reply = await say(OWNER, `窗口 ${number}`);
+      await waitFor("开始控制", () => reply(/已开始控制/), 30);
+
+      reply = await say(OWNER, "计算 1111+2222，只回复数字，不要使用工具");
+      const answer = await waitFor("窗口的回答", () => reply(/3333/), 180);
+      assert(answer.includes(windowName), "回答不是来自测试窗口");
+
+      reply = await say(OWNER, "窗口 退出");
+      await waitFor("退出控制", () => reply(/已退出/), 30);
+      reply = await say(OWNER, "计算 4000+444，只回复数字，不要使用工具");
+      const own = await waitFor("机器人自己的回答", () => reply(/4444/), 180);
+      assert(!own.includes(windowName), "退出后消息仍然发给了窗口");
+    });
+  }
 
   const target = path.join(workDir, "approved.txt");
   const request = "请用 Write 工具在当前目录创建 approved.txt，内容为 ok。被拒绝时不要重试，也不要换别的方式。";
@@ -165,6 +206,8 @@ try {
   console.error(`--- 最近发往飞书的消息 ---\n${sent.slice(-5).map((message) => message.slice(0, 600)).join("\n")}`);
   console.error(`--- cc-connect 日志末尾 ---\n${log.split(/\r?\n/).slice(-40).join("\n")}`);
 } finally {
+  const testWindow = findTestWindow();
+  if (testWindow) process.kill(testWindow.pid);
   if (bridge.exitCode === null) {
     const exited = new Promise((resolve) => bridge.once("exit", resolve));
     if (process.platform === "win32") {

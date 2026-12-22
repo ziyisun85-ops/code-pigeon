@@ -24,6 +24,7 @@ flowchart LR
     B <-->|长连接| C
     subgraph PC [你的电脑]
         C[cc-connect] <--> D[Claude Code] <--> E[你的代码]
+        C <--> F[已经打开的 Claude 窗口] <--> E
     end
 ```
 
@@ -33,6 +34,7 @@ flowchart LR
 - **扫码就能用**：用飞书扫码创建机器人，再发一条消息完成配对。
 - **敏感操作先问你**：默认在聊天里等你批准，再执行。
 - **只听你的**：没有设置授权账号时，程序会拒绝启动。
+- **控制任意窗口**：电脑上已经打开的 Claude Code 窗口，都可以在飞书里接着操作。
 - **接着聊**：可以切换到同一目录下在终端里创建的会话。
 
 ## 快速开始
@@ -87,6 +89,25 @@ npm run setup -- --app cli_xxx:密钥
 
 `/list` 也会列出同一目录下在终端里创建的会话。不要在两边同时操作同一个会话。
 
+### 控制电脑上已经打开的窗口
+
+在飞书里发送 `窗口`，会列出电脑上所有打开的 Claude Code 窗口，不限目录。
+
+| 发送 | 作用 |
+|---|---|
+| `窗口` | 列出窗口和状态 |
+| `窗口 2` | 开始控制 2 号窗口，之后的消息都发给它 |
+| `窗口 屏幕` | 查看窗口当前画面 |
+| `窗口 按键 下 回车` | 发送按键，用来操作菜单 |
+| `窗口 停止` | 中断窗口正在做的事 |
+| `窗口 退出` | 回到机器人自己的会话，窗口继续运行 |
+
+- 窗口需要批准时，会把画面发给你，回复选项数字，或“允许”“拒绝”。
+- 超过 30 秒的任务，完成后会自动发给你。控制期间，在电脑上发起的任务完成后也会通知。
+- `/new`、`/switch` 不影响正在控制的窗口，要先发送 `窗口 退出`。控制期间触发的定时任务也会发给窗口。
+- 只支持 Windows 终端里的 Claude Code，不支持 IDE 扩展面板。以管理员身份运行的窗口无法控制。
+- 从旧版本升级：运行一次 `npm run setup`，再重启 `npm start`。
+
 ## 常用命令
 
 | 命令 | 作用 |
@@ -107,6 +128,7 @@ npm run setup -- --app cli_xxx:密钥
 
 - `allow_from` 为空、`*` 或未配对时，`npm start` 会拒绝启动。
 - 默认每次敏感操作都要批准，即使 `~/.claude/settings.json` 里设置了 `bypassPermissions`。settings.json 中 `permissions.allow` 已放行的操作仍会直接执行。
+- 控制窗口时，沿用窗口自己的权限模式。窗口如果是 `bypassPermissions`，从飞书发去的任务也不会请求批准。只有 `admin_from` 中的用户可以控制窗口。
 - `/shell` 和 `/mode yolo` 会绕过逐项批准，请谨慎使用。
 - `config.toml` 含应用密钥，已被 git 忽略，不要分享。
 - 任务内容和 Claude 的回复会经过飞书服务器。
@@ -115,7 +137,7 @@ npm run setup -- --app cli_xxx:密钥
 
 钉钉、企业微信、Telegram 的示例在 [`config.example.toml`](config.example.toml) 末尾，复制到 `config.toml` 并填写即可，`allow_from` 必填。
 
-只用其他软件时，删掉飞书那一段，并把 `admin_from` 改成你在该平台的用户 ID，或删除这一行。Slack、Discord、个人微信等见 [cc-connect 文档](https://github.com/chenhg5/cc-connect/tree/v1.5.5/docs)。
+只用其他软件时，删掉飞书那一段，并把 `admin_from` 改成你在该平台的用户 ID，或删除这一行（删除后不能控制窗口）。Slack、Discord、个人微信等见 [cc-connect 文档](https://github.com/chenhg5/cc-connect/tree/v1.5.5/docs)。
 
 ## 常见问题
 
