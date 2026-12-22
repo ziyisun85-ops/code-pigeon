@@ -1,0 +1,17 @@
+{
+  "name": "code-pigeon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "通过飞书等聊天软件远程控制本机 Claude Code（基于 cc-connect）",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/start.mjs",
+    "test": "node scripts/smoke-test.mjs",
+    "autostart": "node scripts/autostart.mjs on",
+    "autostart:off": "node scripts/autostart.mjs off"
+  },
+  "dependencies": {
+    "cc-connect": "1.5.5",
+    "smol-toml": "^1.9.1"
+  }
+}

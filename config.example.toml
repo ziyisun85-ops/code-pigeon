@@ -1,0 +1,64 @@
+# 飞鸽传码（code-pigeon）配置模板。运行 `npm run setup` 会据此生成 config.toml（含密钥，已被 git 忽略）。
+# 全部可用选项：https://github.com/chenhg5/cc-connect/blob/v1.5.5/config.example.toml
+
+language = "zh"
+data_dir = '__DATA_DIR__'
+
+[log]
+level = "info"
+
+[display]
+mode = "compact"
+
+[[projects]]
+name = "claude"
+# 可执行 /dir、/shell 等特权命令的用户。必须写在 [[projects]] 这一层。
+admin_from = "UNPAIRED"
+
+[projects.agent]
+type = "claudecode"
+
+[projects.agent.options]
+work_dir = '__WORK_DIR__'
+# default：敏感操作先在聊天里问你；acceptEdits：自动允许改文件；plan：只规划；
+# bypassPermissions：全部自动放行（远程使用风险很高）
+mode = "default"
+# - 直接指向 claude.exe，绕开 npm 的 .cmd 包装脚本（它会破坏含换行或特殊字符的参数）。
+# - mode = "default" 时 cc-connect 不传权限参数，Claude 会改用 ~/.claude/settings.json 的
+#   defaultMode（可能是 bypassPermissions）。这里显式指定，保证默认需要审批；
+#   选择其他 mode 时，cc-connect 追加在后面的参数会覆盖它。
+cmd = ['__CLAUDE_CMD__', '--permission-mode', 'default']
+
+[[projects.platforms]]
+type = "feishu"
+
+[projects.platforms.options]
+app_id = ""
+app_secret = ""
+# 允许使用机器人的用户。留空或 "*" 代表所有人，因此 `npm start` 会拒绝这两种写法。
+allow_from = "UNPAIRED"
+progress_style = "compact"
+
+# ---- 其他聊天软件（可与飞书同时使用）：去掉注释并填写，allow_from 必填 ----
+#
+# [[projects.platforms]]
+# type = "telegram"
+# [projects.platforms.options]
+# token = "123456:ABC..."
+# allow_from = "你的 Telegram 数字 ID"
+# proxy = "http://127.0.0.1:7890"
+#
+# [[projects.platforms]]
+# type = "dingtalk"
+# [projects.platforms.options]
+# client_id = "..."
+# client_secret = "..."
+# allow_from = "你的员工 ID"
+#
+# [[projects.platforms]]
+# type = "wecom"
+# [projects.platforms.options]
+# mode = "websocket"
+# bot_id = "..."
+# bot_secret = "..."
+# allow_from = "你的用户 ID"
